@@ -41,6 +41,7 @@ import com.rvc.droid.ui.project.ProjectState
 import com.rvc.droid.ui.project.RecordingClip
 import com.rvc.droid.ui.project.MixerTrackState
 import com.rvc.droid.ui.simple.RecordScreen
+import com.rvc.droid.ui.simple.HomeScreen
 import com.rvc.droid.ui.simple.TracksScreen
 import com.rvc.droid.ui.simple.VoiceScreen
 import com.rvc.droid.ui.studio.StudioWorkspace
@@ -132,7 +133,7 @@ fun MainScreen(hasPermission: Boolean = true) {
         prefs.edit().putBoolean(key, value).apply()
     }
 
-    var currentTab by remember { mutableStateOf(DAWTab.REGISTRA) }
+    var currentTab by remember { mutableStateOf(DAWTab.HOME) }
     var selectedClip by remember { mutableStateOf<RecordingClip?>(null) }
     var rvcInputClip by remember { mutableStateOf<RecordingClip?>(null) }
     var lastRvcOutputClip by remember { mutableStateOf<RecordingClip?>(null) }
@@ -649,7 +650,7 @@ fun MainScreen(hasPermission: Boolean = true) {
     }
 
     LaunchedEffect(currentTab) {
-        if (currentTab == DAWTab.EDITOR || currentTab == DAWTab.CLOUD ||
+        if (currentTab == DAWTab.HOME || currentTab == DAWTab.EDITOR || currentTab == DAWTab.CLOUD ||
             currentTab == DAWTab.STUDIO || currentTab == DAWTab.TRACCE || currentTab == DAWTab.VOCE
         ) {
             refreshRecordings()
@@ -743,6 +744,57 @@ fun MainScreen(hasPermission: Boolean = true) {
                 )
             }
         }
+    }
+
+    fun registerRvcResult(
+        resultFile: File,
+        clipToConvert: RecordingClip? = null,
+        trackIndexToMute: Int? = null,
+        targetOffsetMs: Long? = null,
+        onFinished: ((File) -> Unit)? = null,
+    ) {
+        if (!resultFile.exists() || resultFile.length() <= 44L) return
+        remoteProgress = 1f
+        remoteProgressText = "Conversione completata con successo!"
+        val duration = getDurationMs(resultFile)
+        val newClip = RecordingClip(
+            name = resultFile.name,
+            path = resultFile.absolutePath,
+            durationMs = duration
+        )
+        recordings = (recordings + newClip).distinctBy { it.path }
+        lastRvcOutputClip = newClip
+        refreshRecordings()
+
+        // Aggiunta automatica alla timeline: nuova traccia libera, stesso offset della sorgente.
+        val targetTrackIdx = (0..31).firstOrNull { i -> mixerTracks.none { it.trackIndex == i } } ?: 0
+        val okImport = bridge.importTrack(newClip.path, newClip.name)
+        if (okImport) {
+            val srcTrack = if (trackIndexToMute != null) {
+                mixerTracks.firstOrNull { it.trackIndex == trackIndexToMute }
+            } else {
+                clipToConvert?.let { source -> mixerTracks.firstOrNull { it.clipPath == source.path } }
+            }
+            val finalOffset = targetOffsetMs ?: srcTrack?.offsetMs ?: 0L
+            bridge.setTrackOffset(targetTrackIdx, (finalOffset * 48000L) / 1000L)
+
+            if (autoMuteOriginal && srcTrack != null) {
+                mixerTracks = mixerTracks.map {
+                    if (it.trackIndex == srcTrack.trackIndex) it.copy(muted = true) else it
+                }
+                bridge.setTrackMute(srcTrack.trackIndex, true)
+            }
+
+            mixerTracks = mixerTracks + com.rvc.droid.ui.project.MixerTrackState(
+                trackIndex = targetTrackIdx,
+                clipPath = newClip.path,
+                clipName = newClip.name,
+                durationMs = duration,
+                offsetMs = finalOffset
+            )
+        }
+        showStatus("Conversione RVC completata! Nuova traccia aggiunta alla timeline.")
+        onFinished?.invoke(resultFile)
     }
 
     fun applyRemoteRvc(
@@ -854,51 +906,62 @@ fun MainScreen(hasPermission: Boolean = true) {
             }
 
             if (resultFile != null && resultFile.exists() && resultFile.length() > 44L) {
-                remoteProgress = 1f
-                remoteProgressText = "Conversione completata con successo!"
-                val duration = getDurationMs(resultFile)
-                val newClip = RecordingClip(
-                    name = resultFile.name,
-                    path = resultFile.absolutePath,
-                    durationMs = duration
-                )
-                recordings = (recordings + newClip).distinctBy { it.path }
-                lastRvcOutputClip = newClip
-                refreshRecordings()
-
-                // Aggiunta automatica alla Timeline del Mixer
-                val targetTrackIdx = (0..31).firstOrNull { i -> mixerTracks.none { it.trackIndex == i } } ?: 0
-                val okImport = bridge.importTrack(newClip.path, newClip.name)
-                if (okImport) {
-                    val srcTrack = if (trackIndexToMute != null) {
-                        mixerTracks.firstOrNull { it.trackIndex == trackIndexToMute }
-                    } else {
-                        mixerTracks.firstOrNull { it.clipPath == clipToConvert.path }
-                    }
-                    val finalOffset = targetOffsetMs ?: srcTrack?.offsetMs ?: 0L
-                    bridge.setTrackOffset(targetTrackIdx, (finalOffset * 48000L) / 1000L)
-
-                    if (autoMuteOriginal && srcTrack != null) {
-                        mixerTracks = mixerTracks.map {
-                            if (it.trackIndex == srcTrack.trackIndex) it.copy(muted = true) else it
-                        }
-                        bridge.setTrackMute(srcTrack.trackIndex, true)
-                    }
-
-                    mixerTracks = mixerTracks + com.rvc.droid.ui.project.MixerTrackState(
-                        trackIndex = targetTrackIdx,
-                        clipPath = newClip.path,
-                        clipName = newClip.name,
-                        durationMs = duration,
-                        offsetMs = finalOffset
-                    )
-                }
-
-                showStatus("Conversione RVC completata! Nuova traccia aggiunta al mixer.")
-                onFinished?.invoke(resultFile)
+                registerRvcResult(resultFile, clipToConvert, trackIndexToMute, targetOffsetMs, onFinished)
             } else {
                 remoteProgress = -1f
                 remoteProgressText = "Conversione fallita."
+            }
+        }
+    }
+
+    fun recoverLatestRemoteOutput() {
+        if (dropboxToken.isBlank()) {
+            showStatus("Inserisci prima il token Dropbox in Cloud", true)
+            return
+        }
+        if (remoteProgress in 0f..0.99f) {
+            showStatus("Conversione già in corso...", true)
+            return
+        }
+        scope.launch {
+            remoteProgress = 0.1f
+            remoteProgressText = "Recupero da AudioOut in corso..."
+            val resultFile = withContext(Dispatchers.IO) {
+                try {
+                    val listing = DropboxClient.listFolder(dropboxToken, dropboxOutputDir)
+                    if (listing.isFailure) {
+                        showStatus("Errore elenco AudioOut: ${listing.exceptionOrNull()?.message}", true)
+                        return@withContext null
+                    }
+                    val newest = listing.getOrDefault(emptyList())
+                        .filter { it.isFile && it.name.lowercase().endsWith(".wav") }
+                        .maxByOrNull { it.modifiedAt }
+                    if (newest == null) {
+                        showStatus("Nessun WAV trovato in AudioOut", true)
+                        return@withContext null
+                    }
+                    val outDir = ctx.getExternalFilesDir(null) ?: ctx.filesDir
+                    val localOut = File(outDir, "RVC_${System.currentTimeMillis()}_${newest.name.replace(" ", "_")}")
+                    val dl = DropboxClient.downloadFile(dropboxToken, newest.path, localOut) { p ->
+                        remoteProgress = 0.1f + p * 0.8f
+                    }
+                    if (dl.isFailure || !localOut.exists() || localOut.length() <= 44L) {
+                        showStatus("Errore download da AudioOut: ${dl.exceptionOrNull()?.message ?: "file non valido"}", true)
+                        return@withContext null
+                    }
+                    localOut
+                } catch (e: Exception) {
+                    showStatus("Errore recupero AudioOut: ${e.message}", true)
+                    null
+                }
+            }
+            if (resultFile != null) {
+                remoteProgress = 0.95f
+                remoteProgressText = "Rientro in timeline..."
+                registerRvcResult(resultFile)
+            } else {
+                remoteProgress = -1f
+                remoteProgressText = "Recupero non riuscito."
             }
         }
     }
@@ -1785,6 +1848,27 @@ fun MainScreen(hasPermission: Boolean = true) {
 
                 Box(Modifier.weight(1f)) {
                     when (currentTab) {
+                        DAWTab.HOME -> HomeScreen(
+                            recordings = recordings,
+                            tracks = mixerTracks,
+                            dropboxConnected = dropboxToken.isNotBlank(),
+                            remoteProgress = remoteProgress,
+                            remoteProgressText = remoteProgressText,
+                            onOpenRecord = { currentTab = DAWTab.REGISTRA },
+                            onOpenTracks = { currentTab = DAWTab.TRACCE },
+                            onOpenVoice = { currentTab = DAWTab.VOCE },
+                            onOpenCloud = { currentTab = DAWTab.CLOUD; cloudSection = 0 },
+                            onOpenStudio = { currentTab = DAWTab.STUDIO },
+                            onOpenMixer = { currentTab = DAWTab.MIXER },
+                            onOpenVideo = { currentTab = DAWTab.VIDEO },
+                            onOpenGobbo = { currentTab = DAWTab.PROMPTER },
+                            onOpenClip = { clip ->
+                                selectedClip = clip
+                                rvcInputClip = clip
+                                currentTab = DAWTab.EDITOR
+                            },
+                        )
+
                         DAWTab.REGISTRA -> RecordScreen(
                             isRunning = isRunning,
                             inputLevel = inputLevel,
@@ -1888,6 +1972,11 @@ fun MainScreen(hasPermission: Boolean = true) {
                             },
                             onOpenCloud = { currentTab = DAWTab.CLOUD; cloudSection = 0 },
                             onOpenAdvancedSettings = { currentTab = DAWTab.CLOUD; cloudSection = 2 },
+                            onSyncFromPc = { syncDropboxConfig() },
+                            syncStatus = dropboxConnectionStatus,
+                            lastResultName = lastRvcOutputClip?.name,
+                            onOpenTimeline = { currentTab = DAWTab.STUDIO },
+                            onRecoverOutput = { recoverLatestRemoteOutput() },
                         )
 
                         DAWTab.STUDIO -> StudioWorkspace(

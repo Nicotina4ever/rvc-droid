@@ -135,11 +135,11 @@ val RvcTypography = Typography(
 )
 
 private val RvcShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(9.dp),
-    medium = RoundedCornerShape(13.dp),
-    large = RoundedCornerShape(18.dp),
-    extraLarge = RoundedCornerShape(25.dp),
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(10.dp),
+    large = RoundedCornerShape(14.dp),
+    extraLarge = RoundedCornerShape(18.dp),
 )
 
 /* ---------------------------------------------------------------- token/UI */
@@ -158,11 +158,11 @@ object RvcSpacing {
 
 /** Raggi ufficiali. */
 object RvcRadius {
-    val xs = 6.dp
-    val sm = 9.dp
-    val md = 13.dp
-    val lg = 18.dp
-    val xl = 25.dp
+    val xs = 4.dp
+    val sm = 6.dp
+    val md = 10.dp
+    val lg = 14.dp
+    val xl = 18.dp
     val pill = 999.dp
 }
 

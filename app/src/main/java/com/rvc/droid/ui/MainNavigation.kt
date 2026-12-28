@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
@@ -33,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +52,7 @@ import com.rvc.droid.ui.theme.RvcTypography
  * registra -> monta -> mixa -> video -> gobbo -> cloud/voce.
  */
 enum class DAWTab(val title: String, val icon: ImageVector) {
+    HOME("Home", Icons.Filled.Home),
     REGISTRA("Registra", Icons.Filled.Mic),
     TRACCE("Tracce", Icons.Filled.GraphicEq),
     VOCE("Voce", Icons.Filled.Tune),
@@ -65,7 +66,7 @@ enum class DAWTab(val title: String, val icon: ImageVector) {
 }
 
 /** Tab visibili nella barra inferiore: le altre restano nel menu "Altro". */
-val PRIMARY_DAW_TABS = listOf(DAWTab.REGISTRA, DAWTab.TRACCE, DAWTab.VOCE, DAWTab.CLOUD)
+val PRIMARY_DAW_TABS = listOf(DAWTab.HOME, DAWTab.REGISTRA, DAWTab.TRACCE, DAWTab.VOCE, DAWTab.CLOUD)
 
 @Composable
 fun DAWBottomNavigation(
@@ -105,7 +106,7 @@ fun DAWBottomNavigation(
                             Modifier
                                 .size(width = 38.dp, height = 26.dp)
                                 .background(
-                                    if (selected) RVCColors.accentSoft else Color.Transparent,
+                                    if (selected) RVCColors.accent else Color.Transparent,
                                     RoundedCornerShape(RvcRadius.sm),
                                 ),
                             contentAlignment = Alignment.Center,
@@ -113,7 +114,7 @@ fun DAWBottomNavigation(
                             Icon(
                                 tab.icon,
                                 contentDescription = tab.title,
-                                tint = if (selected) RVCColors.accentStrong else RVCColors.textMute,
+                                tint = if (selected) Color.White else RVCColors.textMute,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -166,22 +167,22 @@ fun DAWTopBar(
                     Modifier
                         .size(32.dp)
                         .background(
-                            Brush.linearGradient(listOf(RVCColors.accent, RVCColors.accent2)),
-                            RoundedCornerShape(10.dp),
+                            RVCColors.accent,
+                            RoundedCornerShape(8.dp),
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         "RVC",
-                        color = RVCColors.accentContrast,
-                        fontSize = 10.sp,
+                        color = Color.White,
+                        fontSize = 9.sp,
                         fontWeight = FontWeight.Black,
                     )
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "RVC PORTABLE",
+                        "RVC-DROID",
                         style = RvcTypography.labelSmall,
                         color = RVCColors.textMute,
                         letterSpacing = 1.6.sp,

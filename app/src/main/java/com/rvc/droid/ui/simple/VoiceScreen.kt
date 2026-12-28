@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -21,10 +22,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -82,11 +88,24 @@ fun VoiceScreen(
     onConvert: () -> Unit,
     onOpenCloud: () -> Unit,
     onOpenAdvancedSettings: () -> Unit,
+    onSyncFromPc: (() -> Unit)? = null,
+    syncStatus: String = "",
+    lastResultName: String? = null,
+    onOpenTimeline: (() -> Unit)? = null,
+    onRecoverOutput: (() -> Unit)? = null,
 ) {
     var showModelMenu by remember { mutableStateOf(false) }
     val busy = progress in 0f..0.99f
     val methods = listOf("rmvpe", "harvest", "crepe", "pm")
     val presets = listOf("Spot", "Podcast", "Musica")
+    val stage = when {
+        progress >= 0.999f -> 5
+        progress >= 0.85f -> 4
+        progress >= 0.45f -> 3
+        progress >= 0f -> 2
+        selectedClip != null && dropboxConnected -> 1
+        else -> 0
+    }
 
     fun applyPreset(name: String) {
         when (name) {
@@ -116,7 +135,7 @@ fun VoiceScreen(
             RvcScreenHeader(
                 kicker = "PC · Dropbox",
                 title = "Voce",
-                subtitle = "La conversione avviene sul PC con i modelli .pth originali",
+                subtitle = "Scegli la clip, invia i parametri e ricevi il risultato in timeline",
                 actions = {
                     RvcPill(
                         if (dropboxConnected) "COLLEGATO" else "DA COLLEGARE",
@@ -135,6 +154,59 @@ fun VoiceScreen(
                         text = "Serve una volta sola: stesso account del PC.",
                         actionLabel = "APRI CLOUD",
                         onAction = onOpenCloud,
+                    )
+                }
+            }
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            RvcCard(
+                title = "Come funziona",
+                subtitle = "Nessuna porta aperta: passa tutto dalla cartella Dropbox condivisa",
+                accent = RVCColors.accent2,
+            ) {
+                PipelineStepRow(1, "Clip e parametri", "Scegli il take e sincronizza i parametri dal PC", stage > 1, stage == 1)
+                PipelineStepRow(2, "Invio a Dropbox", "Il WAV entra in AudioIn, config.json si aggiorna", stage > 2, stage == 2)
+                PipelineStepRow(3, "Conversione sul PC", "RVC Portable applica il modello .pth e salva in AudioOut", stage > 3, stage == 3)
+                PipelineStepRow(4, "Rientro in timeline", "Il file scaricato viene aggiunto in automatico alla timeline", stage > 4, stage == 4)
+            }
+        }
+
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            RvcCard(
+                title = "Sincronizza con il PC",
+                subtitle = "config.json e modelli.txt dalla cartella cloud",
+                accent = RVCColors.accent2,
+            ) {
+                if (syncStatus.isNotBlank()) {
+                    Text(
+                        syncStatus,
+                        style = RvcTypography.bodySmall,
+                        color = RVCColors.textDim,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                RvcButton(
+                    "SCARICA PARAMETRI DAL PC",
+                    { onSyncFromPc?.invoke() },
+                    icon = Icons.Filled.Sync,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (onRecoverOutput != null) {
+                    Spacer(Modifier.height(8.dp))
+                    RvcButton(
+                        "RECUPERA DA AUDIOOUT",
+                        { onRecoverOutput.invoke() },
+                        icon = Icons.Filled.CloudDownload,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Text(
+                        "Se il PC ha finito mentre l'app era chiusa: scarica l'ultimo WAV da AudioOut e lo rimette in timeline.",
+                        style = RvcTypography.bodySmall,
+                        color = RVCColors.textMute,
                     )
                 }
             }
@@ -289,7 +361,77 @@ fun VoiceScreen(
                     enabled = selectedClip != null && dropboxConnected && !busy,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (!busy && lastResultName != null && onOpenTimeline != null) {
+                    Spacer(Modifier.height(8.dp))
+                    RvcCard(title = "Ultimo risultato", subtitle = lastResultName, accent = RVCColors.success) {
+                        RvcButton(
+                            "APRI TIMELINE",
+                            { onOpenTimeline?.invoke() },
+                            icon = Icons.Filled.PlayArrow,
+                            primary = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun PipelineStepRow(
+    number: Int,
+    title: String,
+    detail: String,
+    done: Boolean,
+    active: Boolean,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(24.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(
+                    when {
+                        done -> RVCColors.success
+                        active -> RVCColors.accent
+                        else -> RVCColors.surface3
+                    }
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (done) {
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(14.dp),
+                )
+            } else {
+                Text(
+                    number.toString(),
+                    style = RvcTypography.labelSmall,
+                    color = if (active) Color.White else RVCColors.textMute,
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = RvcTypography.titleSmall,
+                color = if (active || done) RVCColors.text else RVCColors.textDim,
+            )
+            Text(
+                detail,
+                style = RvcTypography.bodySmall,
+                color = RVCColors.textMute,
+            )
         }
     }
 }

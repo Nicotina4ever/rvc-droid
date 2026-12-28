@@ -1,14 +1,15 @@
 # RVC-Droid — DAW Android per RVC Portable
 
-Mini-DAW Android per registrare, montare e rifinire spot vocali; dialoga con **RVC Portable** su PC
-tramite una cartella **Dropbox** condivisa (`/TestRVC`). Il telefono registra e monta, il PC applica
+Editor vocale Android con interfaccia in stile AudioLab (graphite, accento rosso, griglia di
+strumenti): registra, monta e rifinisce spot vocali e dialoga con **RVC Portable** su PC tramite
+una cartella **Dropbox** condivisa (`/TestRVC`). Il telefono registra e monta, il PC applica
 RVC/mastering pesanti e restituisce le tracce; i parametri e lo stato del PC sono controllabili
 dall'app anche da lontano.
 
 ## Repository
 
 - Sorgenti: <https://github.com/Nicotina4ever/rvc-droid>
-- APK firmato: [RVC-Droid-3.1.apk](https://github.com/Nicotina4ever/rvc-droid/releases/download/v2.1/RVC-Droid-3.1.apk) (Releases v3.1), non versionato.
+- APK firmato: `RVC-Droid-4.1.apk` nella [release v4.1](https://github.com/Nicotina4ever/rvc-droid/releases/tag/v4.1), non versionato nel repository.
 - **Non versionati**: `Necessari/` (archivio modelli ONNX sperimentali ~1,3 GB), `Dataset_spot/`, build, APK e keystore. I modelli `.pth` restano sul PC: l'app non richiede modelli ONNX.
 - Istruzioni pratiche: [ISTRUZIONI.md](ISTRUZIONI.md)
 - Firma release: in locale usa `app/release.jks` + eventuale `keystore.properties` (entrambi
@@ -19,18 +20,20 @@ dall'app anche da lontano.
 
 | Area | Cosa include |
 |---|---|
+| **Home** | griglia strumenti in stile AudioLab (Registra, Tracce, Voce RVC, Studio, Mixer, Cloud, Video, Gobbo), stato Dropbox/PC e file recenti |
 | **Studio (unico)** | trasporto, **tracce creabili e armabili**, timeline con clip, registrazione nella traccia armata, mixer strip, video di riferimento opzionale, gobbo, plugin rack |
 | **Timeline** | editor WAV, trim/silence/cut/copy/paste/undo, player, esportazione regioni (integrato nello Studio) |
 | **Mixer** | fino a 32 tracce, volume/pan/mute/solo/ducking, render mono/stereo, LUFS (integrato nello Studio) |
 | **Video** | player Media3/ExoPlayer sincronizzato con la timeline, riferimento per doppiaggio (pannello opzionale nello Studio) |
 | **Gobbo** | teleprompter full-screen con scroll automatico, specchio, libreria script locale (nello Studio) |
 | **Plugin rack** | catena master inseribile: gate → EQ voce/musica → compressore → limiter → riverbero → master, bypass per modulo, preset di fabbrica e preset utente salvabili |
-| **Cloud** | RVC remoto via Dropbox, bundle progetto `.rvcdaw.zip`, controllo remoto PC (`status.json` + `config.json`) |
-| **RVC remoto** | conversione sul PC con i `.pth` originali (PyTorch/CUDA): **nessuna conversione ONNX**, nessun modello da copiare sul telefono |
+| **Cloud** | RVC remoto via Dropbox, bundle progetto `.rvcdaw.zip`, controllo remoto PC (`status.json` + `config.json`), sincronizzazione parametri |
+| **RVC remoto** | conversione sul PC con i `.pth` originali: upload in `AudioIn`, `config.json` aggiornato dal telefono, attesa in `AudioOut`, rientro automatico in timeline; pulsante **RECUPERA DA AUDIOOUT** se l'app era chiusa o il polling è scaduto |
 
-> Dalla 3.0 la navigazione è ridotta a **Studio** e **Cloud**: timeline, mixer, video e gobbo sono
-> pannelli dello Studio, non più tab separate. Le tracce si creano con **+ TRACCIA** e si armano
-> col pulsante **ARMA**; la registrazione finisce nella traccia armata.
+> Dalla 4.1 la schermata iniziale è **Home**, con la griglia degli strumenti e i take recenti.
+> La barra inferiore ha Home, Registra, Tracce, Voce e Cloud; Studio, Timeline, Mixer, Video e
+> Gobbo sono raggiungibili dalla Home o dal menu **Altro**. Le tracce si creano con **+ TRACCIA**
+> e si armano col pulsante **ARMA**; la registrazione finisce nella traccia armata.
 
 ## Build
 
@@ -51,11 +54,16 @@ Output: `app/build/outputs/apk/debug/app-debug.apk` e
 1. PC: RVC Portable → **Cloud → Rileva Dropbox → Attiva preset** (crea `AudioIn`, `AudioOut`,
    `config.json`, `modelli.txt`, `status.json`).
 2. Telefono: **Cloud → RVC remoto**, inserisci App Key/token Dropbox, sincronizza `modelli.txt`.
-3. Telefono: registra/monta → su una clip **CONVERTI CON RVC**; il risultato rientra da
-   `AudioOut/<stesso nome>.wav`.
-4. Telefono: **Cloud → Controllo PC** per vedere ONLINE/OFFLINE, coda, modello e per inviare nuovi
+3. Telefono: **Home → Voce RVC** (o **Registra → Voce**): scegli la clip, eventualmente
+   **SCARICA PARAMETRI DAL PC**, poi **CONVERTI CON RVC**. La scheda mostra le 4 fasi
+   (clip/parametri → invio Dropbox → conversione PC → rientro in timeline); il risultato rientra
+   da `AudioOut/<stesso nome>.wav` e viene aggiunto in automatico alla timeline, mutando
+   l'originale se l'opzione è attiva.
+4. Se la conversione finisce mentre l'app è chiusa, o il polling di 3 minuti scade:
+   **RECUPERA DA AUDIOOUT** scarica l'ultimo WAV e lo rimette in timeline.
+5. Telefono: **Cloud → Controllo PC** per vedere ONLINE/OFFLINE, coda, modello e per inviare nuovi
    parametri al PC (pitch, metodo F0, index rate, protezione, formattazione).
-5. Telefono: **Cloud → Progetti** per caricare/scaricare il bundle completo del progetto su
+6. Telefono: **Cloud → Progetti** per caricare/scaricare il bundle completo del progetto su
    `/TestRVC/Projects` (continui il montaggio su un altro dispositivo o archivi sul PC).
 
 Nessuna porta del PC è esposta: il dialogo passa solo dal client Dropbox desktop.
@@ -66,7 +74,8 @@ Nessuna porta del PC è esposta: il dialogo passa solo dal client Dropbox deskto
 app/src/main/java/com/rvc/droid/
 ├─ ui/                 # schermate DAW (studio, editor, mixer, video, prompter, cloud)
 ├─ ui/components/      # design system condiviso (RvcUI, meter, waveform, pannelli FX)
-├─ ui/theme/           # palette allineata a RVC Portable PC (navy/indigo)
+├─ ui/theme/           # palette Graphite Studio (charcoal + rosso AudioLab + blu cloud)
+├─ ui/simple/          # Home, Registra, Tracce, Voce RVC
 ├─ ui/plugins/         # plugin rack + preset di fabbrica/utente
 ├─ ui/project/         # ProjectManager, ProjectBundle (.rvcdaw.zip)
 ├─ cloud/              # DropboxClient, stato PC (status.json)

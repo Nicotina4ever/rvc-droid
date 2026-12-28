@@ -1,12 +1,22 @@
 # Istruzioni — RVC-Droid
 
-Repo: <https://github.com/Nicotina4ever/rvc-droid> · APK: [release v3.1](https://github.com/Nicotina4ever/rvc-droid/releases/tag/v2.1)
+Repo: <https://github.com/Nicotina4ever/rvc-droid> · APK: [release v4.1](https://github.com/Nicotina4ever/rvc-droid/releases/tag/v4.1)
 
 ## Installare
 
-Scarica `RVC-Droid-3.1.apk` dalla release e installalo. Non servono modelli sul telefono: la
+Scarica `RVC-Droid-4.1.apk` dalla release e installalo. Non servono modelli sul telefono: la
 conversione RVC avviene sul PC con i `.pth` originali. Sul PC tieni RVC Portable con il preset
 Dropbox attivo (`AudioIn`, `AudioOut`, `config.json`, `modelli.txt`, `status.json`).
+
+## Cosa c'è di nuovo nella 4.1
+
+- **Restyling AudioLab-style**: tema graphite, accento rosso, card piatte, tipografia più pulita.
+- **Home**: griglia di strumenti (Registra, Tracce, Voce RVC, Studio, Mixer, Cloud, Video, Gobbo)
+  con stato del collegamento PC e take recenti; tocca un take per aprirlo nell'editor.
+- **Voce RVC**: pipeline a 4 fasi visibile, pulsante **SCARICA PARAMETRI DAL PC** e
+  **RECUPERA DA AUDIOOUT** per riprendere l'ultimo file convertito e rimetterlo in timeline.
+- Tutte le funzioni precedenti restano: registrazione, tracce, editor WAV, mixer, video, gobbo,
+  plugin rack, RVC remoto via Dropbox, controllo PC e progetti `.rvcdaw.zip`.
 
 ## Sviluppare
 
