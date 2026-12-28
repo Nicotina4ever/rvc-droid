@@ -64,7 +64,7 @@ object ModelArtifactDiscovery {
             diags += Diagnostic(
                 "INDEX_NOT_FBIN",
                 "Index .index (faiss) rilevato: NON verra' caricato dall'app Android. " +
-                "Convertilo in .fbin con tools/export_faiss_bin.py (K:\\AI\\Android\\rvc-portable-android\\tools\\) " +
+                "Convertilo in .fbin con tools/export_faiss_bin.py (K:\\AI\\rvc-portable\\android\\tools\\) " +
                 "e posizionalo accanto al .onnx dello stesso modello."
             )
         }

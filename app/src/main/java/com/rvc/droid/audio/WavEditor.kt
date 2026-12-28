@@ -658,7 +658,7 @@ object WavEditor {
                 // per convertire questo WAV in MP3 con libmp3lame.
                 val cmdFile = File(outFile.parentFile, outFile.nameWithoutExtension + ".mp3cmd.txt")
                 val pyExe = "K:\\AI\\rvc-portable\\runtime\\python.exe"
-                val script = "K:\\AI\\Android\\rvc-portable-android\\tools\\export_mp3.py"
+                val script = "K:\\AI\\rvc-portable\\android\\tools\\export_mp3.py"
                 val bitrateKbps = options.mp3BitrateKbps
                 val channels = options.mp3Channels
                 val sr = targetSr

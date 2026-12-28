@@ -68,7 +68,7 @@ git push
 ```
 
 Non committare: `build/`, `.gradle/`, `local.properties`, `*.apk`, `app/release.jks`,
-`Necessari/`, `Dataset_spot/`, `keystore.properties`, token o password.
+`keystore.properties`, token o password.
 
 ## Pubblicare un nuovo APK
 

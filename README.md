@@ -10,7 +10,8 @@ dall'app anche da lontano.
 
 - Sorgenti: <https://github.com/Nicotina4ever/rvc-droid>
 - APK firmato: `RVC-Droid-4.1.apk` nella [release v4.1](https://github.com/Nicotina4ever/rvc-droid/releases/tag/v4.1), non versionato nel repository.
-- **Non versionati**: `Necessari/` (archivio modelli ONNX sperimentali ~1,3 GB), `Dataset_spot/`, build, APK e keystore. I modelli `.pth` restano sul PC: l'app non richiede modelli ONNX.
+- **Posizione locale**: in questa postazione il progetto è in `K:\AI\rvc-portable\android` (repository Git separato `rvc-droid`, accanto al repo PC). Su GitHub restano due repository distinti: `rvc-portable` e `rvc-droid`.
+- **Non versionati**: build, cache Gradle, APK e keystore. I modelli `.pth` restano sul PC: l'app non richiede modelli ONNX e non include pesi.
 - Istruzioni pratiche: [ISTRUZIONI.md](ISTRUZIONI.md)
 - Firma release: in locale usa `app/release.jks` + eventuale `keystore.properties` (entrambi
   gitignored); su un clone pulito `assembleRelease` produce un APK non firmato e `assembleDebug`
@@ -84,4 +85,8 @@ app/src/main/java/com/rvc/droid/
 └─ cpp/                # motore RVC ONNX + TrackMixer nativo
 ```
 
-I modelli (`*.pth`) **non sono versionati**: restano sul PC e vengono usati direttamente da RVC Portable. L'app non richiede `.onnx`; `Necessari/` è solo un archivio storico della pipeline ONNX locale (disattivata). Vedi `AGENTS.md` per i vincoli del motore e la cronologia delle build.
+I modelli (`*.pth`) **non sono versionati**: restano sul PC e vengono usati direttamente da RVC Portable. L'app non richiede `.onnx`: la vecchia pipeline ONNX locale è disattivata e `Necessari/`/`Dataset_spot/` sono stati rimossi; in `tools/` restano solo gli script legacy di conversione. Vedi `AGENTS.md` per i vincoli operativi.
+
+## Pulizia locale
+
+La cartella di lavoro contiene solo sorgenti, Gradle wrapper, `app/release.jks` e l'APK finale `RVC-Droid-4.1.apk`. Build, `.cxx`, `.gradle`, IDE e archivio ONNX sono stati rimossi: si rigenerano con `gradlew.bat`.

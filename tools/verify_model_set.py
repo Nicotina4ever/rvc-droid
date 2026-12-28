@@ -6,7 +6,7 @@ per la conversione RVC Android (HuBERT, RMVPE, mel basis, synth, index).
 Uso:
   python tools\\verify_model_set.py [cartella]
 
-Default: k:\\AI\\Android\\rvc-portable-android\\Necessari
+Default: <repo>/Necessari (cartella legacy non inclusa: il set ONNX va fornito a parte)
 """
 
 from __future__ import annotations
@@ -54,7 +54,8 @@ def check_fbin(path: Path) -> list[str]:
 
 
 def main() -> int:
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(r"k:\AI\Android\rvc-portable-android\Necessari")
+    default_root = Path(__file__).resolve().parent.parent / "Necessari"
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else default_root
     if not root.is_dir():
         print(f"[ERRORE] Cartella non trovata: {root}")
         return 1

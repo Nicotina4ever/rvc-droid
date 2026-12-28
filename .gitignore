@@ -23,9 +23,7 @@ app-release.snapshot.apk
 captures/
 *.hprof
 
-# Modelli e dataset: troppo grandi per git, si importano sul telefono o da Dropbox
-Necessari/
-Dataset_spot/
+# Artefatti locali generati (quarantena, build)
 da_eliminare/
 
 # Log e temporanei
@@ -37,4 +35,3 @@ desktop.ini
 
 # Documentazione interna di sviluppo
 AGENTS.md
-
